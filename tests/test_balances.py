@@ -1,6 +1,6 @@
 from datetime import date
 
-from splitex.core.balances import calcular_saldos
+from splitex.core.balances import calcular_saldos, liquidar
 from splitex.core.models import Gasto, Tipo
 
 
@@ -60,3 +60,13 @@ def test_gastos_que_se_compensan():
 
 def test_lista_vacia():
     assert calcular_saldos([]) == {}
+
+
+def test_liquidar():
+    saldos = {"ana": 1500, "luis": -1000, "juan": -500}
+
+    assert liquidar(saldos) == [("luis", "ana", 1000), ("juan", "ana", 500)]
+
+
+def test_liquidar_sin_deudas():
+    assert liquidar({"ana": 0, "luis": 0}) == []
