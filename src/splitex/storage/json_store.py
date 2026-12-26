@@ -71,3 +71,15 @@ class JsonStore:
 
     def listar_grupos(self) -> list[Grupo]:
         return [Grupo(**grupo) for grupo in self._leer()["grupos"]]
+
+    def añadir_persona_a_grupo(self, grupo_id: str, persona_id: str) -> bool:
+        datos = self._leer()
+
+        for grupo in datos["grupos"]:
+            if grupo["id"] == grupo_id:
+                if persona_id not in grupo["personas"]:
+                    grupo["personas"].append(persona_id)
+                    self._escribir(datos)
+                return True
+
+        return False
