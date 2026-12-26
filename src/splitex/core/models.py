@@ -1,5 +1,5 @@
 from enum import Enum
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
     
 class Tipo(str, Enum):
@@ -31,3 +31,4 @@ class Gasto:
     grupo_id: str
     pagador_id: str
     participantes: list[str]
+    pesos: dict[str, int] = field(default_factory=dict)
