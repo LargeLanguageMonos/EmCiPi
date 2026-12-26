@@ -1,6 +1,6 @@
 from datetime import date
 
-from splitex.core.models import Gasto, Tipo
+from splitex.core.models import Gasto, Grupo, Persona, Tipo
 from splitex.storage.json_store import JsonStore
 
 
@@ -60,3 +60,14 @@ def test_borrar_gasto_que_no_existe(tmp_path):
     store = JsonStore(tmp_path / "datos.json")
 
     assert store.borrar_gasto("no-existe") is False
+
+def test_guardar_personas_y_grupos(tmp_path):
+    store = JsonStore(tmp_path / "datos.json")
+    ana = Persona("ana", "Ana")
+    piso = Grupo("piso", "Piso", ["ana"])
+
+    store.añadir_persona(ana)
+    store.añadir_grupo(piso)
+
+    assert store.listar_personas() == [ana]
+    assert store.listar_grupos() == [piso]

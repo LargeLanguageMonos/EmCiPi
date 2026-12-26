@@ -3,7 +3,7 @@ from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from splitex.core.models import Gasto, Tipo
+from splitex.core.models import Gasto, Grupo, Persona, Tipo
 
 
 class JsonStore:
@@ -55,3 +55,19 @@ class JsonStore:
 
         self._escribir(datos)
         return True
+
+    def añadir_persona(self, persona: Persona) -> None:
+        datos = self._leer()
+        datos["personas"].append(asdict(persona))
+        self._escribir(datos)
+
+    def listar_personas(self) -> list[Persona]:
+        return [Persona(**persona) for persona in self._leer()["personas"]]
+
+    def añadir_grupo(self, grupo: Grupo) -> None:
+        datos = self._leer()
+        datos["grupos"].append(asdict(grupo))
+        self._escribir(datos)
+
+    def listar_grupos(self) -> list[Grupo]:
+        return [Grupo(**grupo) for grupo in self._leer()["grupos"]]
