@@ -1,59 +1,141 @@
-# SplitEx
+# 💸 SplitEx: agente de gastos compartidos con FastMCP
 
-Agente conversacional para llevar los gastos compartidos de un grupo de amigos. Le escribes en lenguaje natural y él usa herramientas propias para guardar los gastos, calcular los saldos y decir quién debe pagar a quién.
+Esta práctica de **Procesamiento de Lenguaje Natural** desarrolla un **agente conversacional** para llevar los gastos compartidos de grupos de amigos, basado en un **LLM** con herramientas propias definidas con **FastMCP**.
 
-Práctica de Procesamiento del Lenguaje Natural sobre agentes LLM y FastMCP.
+El usuario escribe en lenguaje natural y el modelo decide qué herramienta usar para guardar los gastos, calcular los saldos o indicar quién debe pagar a quién. El enunciado plantea la API de OpenAI; con permiso del profesor se utiliza la **API de Gemini**, a través de la librería `openai` (Chat Completions).
 
-El enunciado pide la API de OpenAI. Usamos la API de Gemini, con permiso del profesor, a través de la librería `openai` (Chat Completions).
-
-## Qué hace
-
-- Crea varios grupos de gastos.
-- Apunta gastos repartidos a partes iguales o desiguales.
-- Calcula el saldo de cada persona.
-- Propone los pagos para saldar el grupo.
-- Pide confirmación antes de crear un grupo, añadir un gasto o borrarlo.
-
-Los cálculos los hace el código, nunca el modelo.
-
-## Requisitos
-
-- [uv](https://docs.astral.sh/uv/)
-- Python 3.14 (uv lo instala si falta)
-- Una clave de la API de Gemini, que se crea en [Google AI Studio](https://aistudio.google.com/apikey)
-
-## Instalación
-
-```bash
-git clone https://github.com/LargeLanguageMonos/EmCiPi.git
-cd EmCiPi
-uv sync
+```text
+mensaje del usuario
+        ↓
+modelo (Gemini) + lista de herramientas
+        ↓
+llamada a una herramienta
+        ↓
+servidor MCP (FastMCP)
+        ↓
+JSON local y cálculo de saldos
+        ↓
+respuesta en lenguaje natural
 ```
 
-Crea un archivo `.env` en la raíz del proyecto:
+## 🎯 Objetivos
 
+- Construir un agente conversacional que use herramientas cuando las necesite.
+- Desarrollar un servidor MCP propio con FastMCP.
+- Gestionar varios grupos, con repartos a partes iguales y desiguales.
+- Calcular los saldos y los pagos con código, nunca con el modelo.
+- Pedir confirmación antes de crear un grupo, añadir un gasto o borrarlo.
+- Mostrar las peticiones al modelo y las llamadas a herramientas.
+
+## 🧠 Conceptos principales
+
+### Llamada a herramientas
+
+El modelo no ejecuta nada. Recibe el nombre, la descripción y los parámetros de cada herramienta y, cuando necesita una, devuelve su nombre y los argumentos en formato JSON. El programa la ejecuta y le envía el resultado.
+
+### MCP y FastMCP
+
+**MCP** (*Model Context Protocol*) es un estándar para ofrecer herramientas a un modelo. **FastMCP** genera la descripción de cada herramienta a partir de una función de Python, sus tipos y su *docstring*.
+
+### Saldos
+
+El saldo de cada persona es lo que ha pagado menos lo que le corresponde:
+
+$$
+\text{saldo}(p) = \text{pagado}(p) - \sum_{g} \text{parte}_g(p)
+$$
+
+En cada gasto, la parte de cada participante es proporcional a su peso:
+
+$$
+\text{parte}_g(p) = \left\lfloor \frac{\text{cantidad}_g \cdot \text{peso}_g(p)}{\sum_{q} \text{peso}_g(q)} \right\rfloor
+$$
+
+Las cantidades se guardan en **céntimos**, como enteros. Los céntimos que sobran al dividir se reparten de uno en uno entre los primeros participantes, así los saldos siempre suman cero.
+
+### Liquidación
+
+En cada paso, quien más debe paga a quien más le deben. Con `n` personas salen como mucho `n − 1` pagos.
+
+## 🏗️ Proceso realizado
+
+### 1. Modelos y cálculo
+
+Se definen las personas, los grupos y los gastos con `dataclass`, y las funciones `calcular_saldos` y `liquidar`.
+
+### 2. Almacenamiento
+
+Los datos se guardan en un archivo JSON local, por lo que se conservan entre una ejecución y otra.
+
+### 3. Servidor MCP
+
+| Herramienta | Qué hace |
+|---|---|
+| `crear_grupo` | Crea un grupo con sus participantes |
+| `listar_grupos` | Muestra los grupos y sus personas |
+| `listar_gastos` | Muestra los gastos de un grupo |
+| `anadir_gasto` | Apunta un gasto |
+| `borrar_gasto` | Borra un gasto |
+| `consultar_saldos` | Calcula cuánto debe o le deben a cada persona |
+| `liquidar_grupo` | Indica quién paga a quién |
+
+### 4. Agente
+
+El bucle envía la conversación al modelo, ejecuta las herramientas que pida y le devuelve los resultados, hasta que responde con texto o se alcanzan 8 vueltas. El *prompt* del sistema fija las reglas: no calcular, no inventar datos, preguntar lo que falte y confirmar los cambios.
+
+### 5. Interfaz
+
+Un chat por terminal que conserva el historial de la conversación y avisa si falla la API, sin cerrarse.
+
+## 📁 Estructura del proyecto
+
+```text
+EmCiPi/
+├── src/splitex/
+│   ├── config.py
+│   ├── core/
+│   ├── storage/
+│   ├── tools/
+│   ├── agent/
+│   └── interfaces/
+├── tests/
+├── docs/
+├── pyproject.toml
+├── uv.lock
+├── .python-version
+├── .gitignore
+├── LICENSE
+└── README.md
 ```
-GEMINI_API_KEY=tu_clave
-```
 
-Opcionalmente puedes añadir:
+| Ruta | Contenido |
+|---|---|
+| `config.py` | Clave, modelo y ruta de los datos |
+| `core/` | Modelos y cálculo de saldos |
+| `storage/` | Lectura y escritura del JSON |
+| `tools/` | Servidor MCP y funciones de apoyo |
+| `agent/` | Bucle de herramientas y *prompt* del sistema |
+| `interfaces/` | Chat por terminal |
+| `tests/` | Pruebas de los saldos y del almacenamiento |
+| `docs/` | Enunciado de la práctica |
 
-- `MODELO`: modelo de Gemini. Por defecto, `gemini-3.5-flash-lite`.
-- `RUTA_DATOS`: archivo JSON donde se guardan los datos. Por defecto, `data/splitex.json`.
+## 📈 Resultados
 
-En el nivel gratuito, Google puede usar lo que envías para mejorar sus productos, así que conviene usar datos inventados.
+### Conversación de prueba
 
-## Uso
+Grupo de Ana, Luis y Eva. Ana paga una cena de 30 € para los tres, y Luis una factura de 40 € entre Ana y Eva, en la que Ana paga el doble.
 
-```bash
-uv run splitex
-```
+| Persona | Saldo |
+|---|---:|
+| Ana | −6,67 € |
+| Luis | +30,00 € |
+| Eva | −23,33 € |
 
-Escribe `salir` para terminar. Los datos se conservan entre una ejecución y otra.
+Pagos propuestos: Eva paga 23,33 € a Luis y Ana paga 6,67 € a Luis.
 
-Mientras conversas se muestran las peticiones al modelo y las llamadas a herramientas:
+### Ejemplo de ejecución
 
-```
+```text
 Tú: ¿cómo van los saldos?
 
   [Modelo]      Petición con 22 mensajes
@@ -69,50 +151,92 @@ Luis: 30,00 €
 Eva: -23,33 €
 ```
 
-## Herramientas
+## 🔎 Conclusiones
 
-El servidor MCP está hecho con FastMCP y ofrece estas herramientas:
+1. **Las descripciones bastan para que el modelo elija la herramienta.** En la prueba consultó primero los grupos para obtener los ids y después añadió el gasto.
+2. **Dejar los cálculos al código da resultados exactos.** El modelo solo convierte céntimos a euros y redacta la respuesta.
+3. **El *prompt* controla el comportamiento.** El modelo pidió confirmación antes de cada cambio y rechazó una pregunta ajena a los gastos.
+4. **Una regla en el *prompt* no es una garantía.** Que confirme depende del modelo, no del programa.
 
-| Herramienta | Qué hace |
-|---|---|
-| `crear_grupo` | Crea un grupo con sus participantes |
-| `listar_grupos` | Muestra los grupos y sus personas |
-| `listar_gastos` | Muestra los gastos de un grupo |
-| `anadir_gasto` | Apunta un gasto |
-| `borrar_gasto` | Borra un gasto |
-| `consultar_saldos` | Calcula cuánto debe o le deben a cada persona |
-| `liquidar_grupo` | Indica quién paga a quién |
+## ⚠️ Limitaciones
 
-Las cantidades se guardan en céntimos, como números enteros, para evitar errores de redondeo.
+- La confirmación antes de guardar o borrar depende del *prompt*; el código no la obliga.
+- El archivo JSON se reescribe entero en cada cambio y no admite varios usuarios a la vez.
+- Los pagos propuestos no siempre son el mínimo posible.
+- No se puede añadir una persona a un grupo ya creado.
+- El nivel gratuito de Gemini limita las peticiones, y Google puede usar lo que se envía para mejorar sus productos, por lo que conviene usar datos inventados.
 
-## Cómo funciona
+Como posible mejora, se podrían obligar las confirmaciones desde el código e integrar un servidor MCP público, como Google Calendar.
 
-1. La interfaz envía tu mensaje al modelo junto con la lista de herramientas.
-2. Si el modelo pide una herramienta, el agente la ejecuta mediante el cliente MCP.
-3. El resultado vuelve al modelo.
-4. Se repite hasta que el modelo responde con texto, con un máximo de 8 vueltas.
+## ⚙️ Requisitos
 
-## Estructura
+- Python 3.14 o superior.
+- FastMCP.
+- openai.
+- python-dotenv.
+- pytest, para las pruebas.
+- uv, recomendado para instalar las dependencias del proyecto.
+- Una clave de la API de Gemini, que se crea en [Google AI Studio](https://aistudio.google.com/apikey).
 
+## 🚀 Instalación y ejecución
+
+### 1. Clonar el repositorio
+
+```bash
+git clone https://github.com/LargeLanguageMonos/EmCiPi
+cd EmCiPi
 ```
-src/splitex/
-    config.py          Clave, modelo y ruta de los datos
-    core/              Modelos y cálculo de saldos
-    storage/           Lectura y escritura del JSON
-    tools/             Servidor MCP y funciones de apoyo
-    agent/             Bucle de herramientas y prompt del sistema
-    interfaces/        Chat por terminal
-tests/                 Pruebas de los saldos y del almacenamiento
+
+### 2. Instalar las dependencias
+
+```bash
+uv sync
 ```
 
-## Pruebas
+### 3. Configurar la clave
+
+Crear un archivo `.env` en la raíz del proyecto:
+
+```text
+GEMINI_API_KEY=tu_clave
+```
+
+De forma opcional se pueden definir `MODELO` (por defecto, `gemini-3.5-flash-lite`) y `RUTA_DATOS` (por defecto, `data/splitex.json`).
+
+### 4. Ejecutar el agente
+
+```bash
+uv run splitex
+```
+
+Se escribe `salir` para terminar.
+
+### 5. Ejecutar las pruebas
 
 ```bash
 uv run pytest
 ```
 
-## Limitaciones
+## 📦 Entregables
 
-- La confirmación antes de guardar o borrar depende del prompt; el código no la obliga.
-- El archivo JSON se reescribe entero en cada cambio y no admite varios usuarios a la vez.
-- Los pagos propuestos son como mucho uno menos que el número de personas, pero no siempre son el mínimo posible.
+- **Código fuente:** [src/splitex](src/splitex).
+- **Pruebas:** [tests](tests).
+- **Informe:** README.
+
+## 🛠️ Tecnologías utilizadas
+
+- **Python 3.14**.
+- **FastMCP** para el servidor y el cliente MCP.
+- **openai** para las peticiones al modelo.
+- **Gemini** como modelo de lenguaje.
+- **python-dotenv** para leer la clave.
+- **pytest** para las pruebas.
+
+## 👤 Autor
+
+- **👨‍💻 Pablo Cabeza Lantigua**: [pabcablan](https://github.com/pabcablan)
+- **👨‍💻 Juan Diego González Noguera**: [juand4569](https://github.com/juand4569)
+
+## 📄 Licencia
+
+Este proyecto se distribuye bajo la licencia indicada en [LICENSE](LICENSE).
