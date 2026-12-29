@@ -19,7 +19,7 @@ def test_sin_fichero_no_hay_gastos(tmp_path):
 def test_crea_la_carpeta_al_guardar(tmp_path):
     ruta = tmp_path / "data" / "datos.json"
 
-    JsonStore(ruta).añadir_gasto(crear_gasto())
+    JsonStore(ruta).anadir_gasto(crear_gasto())
 
     assert ruta.exists()
 
@@ -28,7 +28,7 @@ def test_el_gasto_se_lee_igual_que_se_guardo(tmp_path):
     ruta = tmp_path / "datos.json"
     gasto = crear_gasto()
 
-    JsonStore(ruta).añadir_gasto(gasto)
+    JsonStore(ruta).anadir_gasto(gasto)
 
     assert JsonStore(ruta).listar_gastos("piso") == [gasto]
 
@@ -38,8 +38,8 @@ def test_listar_solo_los_gastos_del_grupo(tmp_path):
     del_piso = crear_gasto("g1", "piso")
     del_viaje = crear_gasto("g2", "viaje")
 
-    store.añadir_gasto(del_piso)
-    store.añadir_gasto(del_viaje)
+    store.anadir_gasto(del_piso)
+    store.anadir_gasto(del_viaje)
 
     assert store.listar_gastos("piso") == [del_piso]
     assert store.listar_gastos("viaje") == [del_viaje]
@@ -49,8 +49,8 @@ def test_borrar_gasto(tmp_path):
     store = JsonStore(tmp_path / "datos.json")
     primero = crear_gasto("g1")
     segundo = crear_gasto("g2")
-    store.añadir_gasto(primero)
-    store.añadir_gasto(segundo)
+    store.anadir_gasto(primero)
+    store.anadir_gasto(segundo)
 
     assert store.borrar_gasto("g1") is True
     assert store.listar_gastos("piso") == [segundo]
@@ -66,8 +66,8 @@ def test_guardar_personas_y_grupos(tmp_path):
     ana = Persona("ana", "Ana")
     piso = Grupo("piso", "Piso", ["ana"])
 
-    store.añadir_persona(ana)
-    store.añadir_grupo(piso)
+    store.anadir_persona(ana)
+    store.anadir_grupo(piso)
 
     assert store.listar_personas() == [ana]
     assert store.listar_grupos() == [piso]

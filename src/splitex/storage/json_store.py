@@ -23,7 +23,7 @@ class JsonStore:
         with open(self.file_path, "w", encoding="utf-8") as f:
             json.dump(datos, f, ensure_ascii=False, indent=4)
 
-    def añadir_gasto(self, gasto: Gasto) -> None:
+    def anadir_gasto(self, gasto: Gasto) -> None:
         datos = self._leer()
 
         gasto_dict = asdict(gasto)
@@ -56,7 +56,7 @@ class JsonStore:
         self._escribir(datos)
         return True
 
-    def añadir_persona(self, persona: Persona) -> None:
+    def anadir_persona(self, persona: Persona) -> None:
         datos = self._leer()
         datos["personas"].append(asdict(persona))
         self._escribir(datos)
@@ -64,7 +64,7 @@ class JsonStore:
     def listar_personas(self) -> list[Persona]:
         return [Persona(**persona) for persona in self._leer()["personas"]]
 
-    def añadir_grupo(self, grupo: Grupo) -> None:
+    def anadir_grupo(self, grupo: Grupo) -> None:
         datos = self._leer()
         datos["grupos"].append(asdict(grupo))
         self._escribir(datos)
@@ -72,7 +72,7 @@ class JsonStore:
     def listar_grupos(self) -> list[Grupo]:
         return [Grupo(**grupo) for grupo in self._leer()["grupos"]]
 
-    def añadir_persona_a_grupo(self, grupo_id: str, persona_id: str) -> bool:
+    def anadir_persona_a_grupo(self, grupo_id: str, persona_id: str) -> bool:
         datos = self._leer()
 
         for grupo in datos["grupos"]:

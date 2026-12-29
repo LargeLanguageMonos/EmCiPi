@@ -57,11 +57,11 @@ def crear_grupo(nombre: str, participantes: list[str]) -> dict:
     ids = {}
     for nombre_persona in nombres:
         persona = Persona(nuevo_id(), nombre_persona)
-        store.añadir_persona(persona)
+        store.anadir_persona(persona)
         ids[nombre_persona] = persona.id
 
     grupo = Grupo(nuevo_id(), nombre, list(ids.values()))
-    store.añadir_grupo(grupo)
+    store.anadir_grupo(grupo)
 
     return {"grupo_id": grupo.id, "personas": ids}
 
@@ -114,10 +114,10 @@ def listar_gastos(grupo_id: str) -> list[dict]:
 
 
 @mcp.tool
-def añadir_gasto(grupo_id: str, descripcion: str, cantidad: int, tipo: Tipo,
+def anadir_gasto(grupo_id: str, descripcion: str, cantidad: int, tipo: Tipo,
                  pagador_id: str, participantes: list[str],
                  pesos: dict[str, int] | None = None) -> str:
-    """Añade un gasto a un grupo y devuelve su id.
+    """Anade un gasto a un grupo y devuelve su id.
 
     La cantidad va en céntimos (3000 = 30,00 €). El pagador y los participantes
     son ids de personas del grupo. Si el reparto no es a partes iguales, pesos
@@ -151,7 +151,7 @@ def añadir_gasto(grupo_id: str, descripcion: str, cantidad: int, tipo: Tipo,
         nuevo_id(), descripcion, cantidad, tipo, date.today(),
         grupo_id, pagador_id, participantes, pesos,
     )
-    store.añadir_gasto(gasto)
+    store.anadir_gasto(gasto)
 
     return gasto.id
 
