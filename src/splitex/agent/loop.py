@@ -1,12 +1,8 @@
-import asyncio
 import json
 
-from fastmcp import Client
 from openai import OpenAI
 
-from splitex.agent.prompts import PROMPT_SISTEMA
 from splitex.config import GEMINI_API_KEY, MODELO, URL_GEMINI
-from splitex.tools.server import mcp
 
 MAX_VUELTAS = 8
 
@@ -29,7 +25,8 @@ async def obtener_herramientas(cliente_mcp) -> list:
 
 async def ejecutar(cliente_mcp, llamada) -> str:
     nombre = llamada.function.name
-    print(f"Herramienta: {nombre} {llamada.function.arguments}")
+    print(f"  [Herramienta] {nombre}")
+    print(f"  [Argumentos]  {llamada.function.arguments}")
 
     try:
         argumentos = json.loads(llamada.function.arguments)
@@ -38,7 +35,7 @@ async def ejecutar(cliente_mcp, llamada) -> str:
     except Exception as error:
         texto = f"Error: {error}"
 
-    print(f"Resultado: {texto}")
+    print(f"  [Resultado]   {texto}")
     return texto
 
 
@@ -46,7 +43,7 @@ async def responder(cliente_mcp, mensajes: list) -> str:
     herramientas = await obtener_herramientas(cliente_mcp)
 
     for _ in range(MAX_VUELTAS):
-        print(f"Petición al modelo ({len(mensajes)} mensajes)")
+        print(f"  [Modelo]      Petición con {len(mensajes)} mensajes")
         respuesta = cliente.chat.completions.create(
             model=MODELO,
             messages=mensajes,
@@ -67,17 +64,3 @@ async def responder(cliente_mcp, mensajes: list) -> str:
             })
 
     return "No he podido completar la petición."
-
-
-async def main():
-    mensajes = [
-        {"role": "system", "content": PROMPT_SISTEMA},
-        {"role": "user", "content": "¿Qué grupos hay?"},
-    ]
-
-    async with Client(mcp) as cliente_mcp:
-        print(await responder(cliente_mcp, mensajes))
-
-
-if __name__ == "__main__":
-    asyncio.run(main())

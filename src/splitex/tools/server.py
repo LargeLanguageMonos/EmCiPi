@@ -1,33 +1,21 @@
 from datetime import date
-from uuid import uuid4
 
 from fastmcp import FastMCP
 
-from splitex.config import RUTA_DATOS
 from splitex.core.balances import calcular_saldos, liquidar
 from splitex.core.models import Gasto, Grupo, Persona, Tipo
-from splitex.storage.json_store import JsonStore
+from splitex.tools.utils import (
+    buscar_grupo,
+    gasto_a_dict,
+    grupo_a_dict,
+    limpiar_nombres,
+    nombres_por_id,
+    nuevo_id,
+    store,
+    validar_gasto,
+)
 
 mcp = FastMCP("SplitEx")
-store = JsonStore(RUTA_DATOS)
-
-
-def nuevo_id() -> str:
-    return uuid4().hex[:8]
-
-
-def nombres_por_id() -> dict[str, str]:
-    nombres = {}
-    for persona in store.listar_personas():
-        nombres[persona.id] = persona.nombre
-    return nombres
-
-
-def buscar_grupo(grupo_id: str) -> Grupo:
-    for grupo in store.listar_grupos():
-        if grupo.id == grupo_id:
-            return grupo
-    raise ValueError("El grupo no existe.")
 
 
 @mcp.tool
@@ -40,22 +28,9 @@ def crear_grupo(nombre: str, participantes: list[str]) -> dict:
     nombre = nombre.strip()
     if nombre == "":
         raise ValueError("El grupo necesita un nombre.")
-    if len(participantes) == 0:
-        raise ValueError("El grupo necesita al menos un participante.")
-
-    nombres = []
-    en_minusculas = []
-    for participante in participantes:
-        participante = participante.strip()
-        if participante == "":
-            raise ValueError("Hay un nombre vacío.")
-        if participante.lower() in en_minusculas:
-            raise ValueError("Hay nombres repetidos en el grupo.")
-        nombres.append(participante)
-        en_minusculas.append(participante.lower())
 
     ids = {}
-    for nombre_persona in nombres:
+    for nombre_persona in limpiar_nombres(participantes):
         persona = Persona(nuevo_id(), nombre_persona)
         store.anadir_persona(persona)
         ids[nombre_persona] = persona.id
@@ -73,15 +48,7 @@ def listar_grupos() -> list[dict]:
 
     resultado = []
     for grupo in store.listar_grupos():
-        personas = {}
-        for persona_id in grupo.personas:
-            personas[persona_id] = nombres[persona_id]
-
-        resultado.append({
-            "grupo_id": grupo.id,
-            "nombre": grupo.nombre,
-            "personas": personas,
-        })
+        resultado.append(grupo_a_dict(grupo, nombres))
 
     return resultado
 
@@ -94,21 +61,7 @@ def listar_gastos(grupo_id: str) -> list[dict]:
 
     resultado = []
     for gasto in store.listar_gastos(grupo_id):
-        participantes = {}
-        for persona_id in gasto.participantes:
-            participantes[persona_id] = nombres[persona_id]
-
-        resultado.append({
-            "id": gasto.id,
-            "descripcion": gasto.descripcion,
-            "cantidad": gasto.cantidad,
-            "tipo": gasto.tipo.value,
-            "fecha": gasto.fecha.isoformat(),
-            "pagador_id": gasto.pagador_id,
-            "pagador": nombres[gasto.pagador_id],
-            "participantes": participantes,
-            "pesos": gasto.pesos,
-        })
+        resultado.append(gasto_a_dict(gasto, nombres))
 
     return resultado
 
@@ -124,32 +77,11 @@ def anadir_gasto(grupo_id: str, descripcion: str, cantidad: int, tipo: Tipo,
     indica la proporción de cada participante, con su id como clave.
     """
     grupo = buscar_grupo(grupo_id)
-
-    if cantidad <= 0:
-        raise ValueError("La cantidad debe ser mayor que 0.")
-    if pagador_id not in grupo.personas:
-        raise ValueError("El pagador no pertenece al grupo.")
-    if len(participantes) == 0:
-        raise ValueError("Debe haber al menos un participante.")
-
-    vistos = []
-    for persona_id in participantes:
-        if persona_id not in grupo.personas:
-            raise ValueError("Algún participante no pertenece al grupo.")
-        if persona_id in vistos:
-            raise ValueError("Hay participantes repetidos.")
-        vistos.append(persona_id)
-
-    if pesos is None:
-        pesos = {}
-    else:
-        for persona_id in participantes:
-            if pesos.get(persona_id, 0) <= 0:
-                raise ValueError("Falta un peso o no es mayor que 0.")
+    validar_gasto(grupo, cantidad, pagador_id, participantes, pesos)
 
     gasto = Gasto(
         nuevo_id(), descripcion, cantidad, tipo, date.today(),
-        grupo_id, pagador_id, participantes, pesos,
+        grupo_id, pagador_id, participantes, pesos or {},
     )
     store.anadir_gasto(gasto)
 
