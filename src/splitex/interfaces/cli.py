@@ -5,6 +5,7 @@ from openai import OpenAIError
 
 from splitex.agent.loop import responder
 from splitex.agent.prompts import PROMPT_SISTEMA
+from splitex.config import URL_DIVISAS
 from splitex.tools.server import mcp
 
 
@@ -13,7 +14,7 @@ async def chat():
 
     mensajes = [{"role": "system", "content": PROMPT_SISTEMA}]
 
-    async with Client(mcp) as cliente:
+    async with Client(mcp) as propio, Client(URL_DIVISAS) as divisas:
         while True:
             texto = input("\nTú: ").strip()
 
@@ -29,7 +30,7 @@ async def chat():
 
             print()
             try:
-                respuesta = await responder(cliente, mensajes)
+                respuesta = await responder([propio, divisas], mensajes)
             except OpenAIError as error:
                 print(f"\nSplitEx: No he podido hablar con el modelo.\n{error}")
                 print("\nAntes de repetir un cambio, pregúntame qué hay guardado.")
